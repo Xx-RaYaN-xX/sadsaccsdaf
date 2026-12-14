@@ -1,0 +1,68 @@
+# XcodeGen spec for VICE LIFE (Fase 3).
+# Generate with: xcodegen generate (run from apps/ios)
+name: VICELife
+options:
+  bundleIdPrefix: com.vice-life
+  deploymentTarget:
+    iOS: "17.5"
+  createIntermediateGroups: true
+  xcodeVersion: "16.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: "NO"
+    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "0.1.0"
+
+targets:
+  VICELife:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.5"
+    sources:
+      - path: VICELife
+    dependencies:
+      # Built by scripts/build-ios-lib.sh (cargo, macOS only).
+      - path: libs/libvice_ffi.a
+        link: true
+        embed: false
+    info:
+      path: VICELife/Info.plist
+      properties:
+        CFBundleDisplayName: VICE LIFE
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vice-life.VICELife
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: "NO"
+        # UniFFI C header + clang module for `import vice_ffiFFI`.
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/VICELife/Generated"
+        SWIFT_INCLUDE_PATHS: "$(SRCROOT)/VICELife/Generated"
+        OTHER_SWIFT_FLAGS: "$(inherited) -Xcc -fmodule-map-file=$(SRCROOT)/VICELife/Generated/vice_ffiFFI.modulemap"
+        OTHER_LDFLAGS: "$(inherited) -ObjC"
+    # CI/local: copies data/raw/gta6map into the bundle at data/gta6map,
+    # the path read by AppBootstrap at first launch.
+    postBuildScripts:
+      - name: "Copiar dump gta6map a recursos"
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          SRC="${SRCROOT}/../../data/raw/gta6map"
+          DEST="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/data/gta6map"
+          if [ -d "$SRC" ]; then
+            mkdir -p "$(dirname "$DEST")"
+            rm -rf "$DEST"
+            cp -R "$SRC" "$DEST"
+            echo "copiado gta6map -> ${DEST}"
+          else
+            echo "aviso: no existe ${SRC}; la app arrancara con catalogo vacio hasta importar"
+          fi

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: copy to scripts/exportOptions.plist (gitignored) and fill in
+     YOUR values. Never commit real team ids, profile names or certificates. -->
+<plist version="1.0">
+<dict>
+    <key>method</key>
+    <string>ad-hoc</string>
+    <key>teamID</key>
+    <string>YOUR_TEAM_ID</string>
+    <key>signingStyle</key>
+    <string>manual</string>
+    <key>signingCertificate</key>
+    <string>Apple Distribution: YOUR NAME (YOUR_TEAM_ID)</string>
+    <key>provisioningProfiles</key>
+    <dict>
+        <key>com.vice-life.VICELife</key>
+        <string>YOUR_ADHOC_PROFILE_NAME</string>
+    </dict>
+    <key>stripSwiftSymbols</key>
+    <true/>
+    <key>compileBitcode</key>
+    <false/>
+</dict>
+</plist>

@@ -1,0 +1,36 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Xcode / Swift
+apps/ios/build/
+DerivedData/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.xcodeproj/xcuserdata/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Secrets — never commit credentials or signing material
+*.p12
+*.mobileprovision
+*.cer
+*.pem
+*.key
+AuthKey_*.p8
+.env
+.env.*
+scripts/exportOptions.plist
+
+# Downloaded third-party snapshots (re-fetchable; see docs/DATA_SOURCES.md)
+# Exception: the gta6map dump is the catalog of record and ships with the repo
+# (user-authorized hosting 2026-12-14; repository kept private).
+data/raw/**
+!data/raw/gta6map/
+!data/raw/gta6map/**
+data/manifests/local-*
+
+# OS
+.DS_Store
+Thumbs.db
