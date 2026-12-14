@@ -53,7 +53,7 @@ public final class LiveEngine: ViceEngine, @unchecked Sendable {
         }.value
     }
 
-    private func perform<T: Sendable>(_ body: @Sendable () throws -> T) async throws -> T {
+    private func perform<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
         try await Task.detached(priority: .userInitiated) { try body() }.value
     }
 

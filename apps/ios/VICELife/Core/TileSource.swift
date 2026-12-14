@@ -136,7 +136,7 @@ public struct ProceduralBasemapSource: TileSource {
 
         // Graticule every 1000 world units.
         let step = 1000.0
-        var grid = CGMutablePath()
+        let grid = CGMutablePath()
         var x = (rect.xMin / step).rounded(.up) * step
         while x < rect.xMax {
             grid.move(to: CGPoint(x: px(x), y: 0))
