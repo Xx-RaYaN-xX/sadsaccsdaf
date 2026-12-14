@@ -71,6 +71,16 @@ fn rejects_corrupted_documents() {
 }
 
 #[test]
+fn accepts_unsigned_documents_for_sync_merges() {
+    let (p, f, n, c) = sample();
+    let mut doc = build_backup(p, f, n, c, "sync");
+    doc.checksum.sha_like = String::new();
+    let json = serde_json::to_string(&doc).unwrap();
+    let report = validate_backup(&json).expect("unsigned document accepted");
+    assert_eq!(report.notes, 1);
+}
+
+#[test]
 fn restore_plan_is_additive_and_respects_options() {
     let (p, f, n, c) = sample();
     let doc = build_backup(p, f, n, c, "0.1.0");

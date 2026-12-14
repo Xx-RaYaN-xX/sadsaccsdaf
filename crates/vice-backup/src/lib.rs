@@ -60,7 +60,10 @@ pub fn validate_backup(text: &str) -> Result<BackupReport, String> {
         ));
     }
     let expected = checksum_of(&doc);
-    if doc.checksum.sha_like != expected {
+    // An empty checksum marks an unsigned document (e.g. a CloudKit sync
+    // merge payload). A non-empty checksum must match — this is what protects
+    // file restores against corruption or edits.
+    if !doc.checksum.sha_like.is_empty() && doc.checksum.sha_like != expected {
         return Err("checksum del documento no coincide — archivo dañado o modificado".into());
     }
     let actual = BackupReport {
