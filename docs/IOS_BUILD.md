@@ -6,6 +6,23 @@ conectado mediante UniFFI. **No usa SwiftPM ni dependencias de terceros.**
 > Este documento describe el proceso de compilación en macOS. La app no se compila
 > en Windows; el código Swift se escribe a ciegas y se verifica en CI macOS.
 
+## Distribución oficial: IPA SIN firmar + firma en el dispositivo (Flujo preferido)
+
+La app se distribuye como **IPA sin firmar**. El usuario la firma en su propio
+dispositivo con **Feather** (o cualquier herramienta de firma) e instala.
+No se necesita cuenta de Apple, certificados, perfiles ni secretos de CI.
+
+1. **Generar la IPA** (dos vías equivalentes):
+   - GitHub Actions: *Actions → ios → Run workflow* → descargar artifact
+     `VICELife-unsigned` (`VICELife-unsigned.ipa`). Runner `macos-latest`.
+   - Local en Mac: `bash scripts/build-ipa.sh dist/` → `dist/VICELife-unsigned.ipa`.
+2. **Firmar con Feather** en el iPhone/iPad: importar la IPA → firmar con el
+   certificado que ya se tenga en el dispositivo → instalar.
+
+La IPA se empaqueta como `Payload/VICELife.app` zip (`CODE_SIGNING_ALLOWED=NO`).
+La firma Ad Hoc mediante Apple Developer **no** es necesaria para este flujo
+(las secciones de firmado con certificados quedan como referencia opcional).
+
 ## Requisitos
 
 - macOS con Xcode 16+ (Swift 6, iOS 17.5 SDK)

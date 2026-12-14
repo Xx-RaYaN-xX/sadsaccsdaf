@@ -1,57 +1,46 @@
 #!/usr/bin/env bash
-# Build a signed Ad Hoc IPA for VICE LIFE (macOS only).
-#
-# Prerequisites (see docs/IOS_BUILD.md and docs/ENVIRONMENT.md):
-#   - Xcode 16+, XcodeGen, Rust toolchain with aarch64-apple-ios target
-#   - Signing material configured in Xcode (certificate + Ad Hoc provisioning
-#     profile matching the bundle id com.vice-life.VICELife). Never commit these.
+# Build an UNSIGNED IPA for VICE LIFE (macOS only) to be signed later
+# on-device (e.g. with Feather). No Apple account, certificate or profile
+# is required.
 #
 # Usage: bash scripts/build-ipa.sh [output-dir]
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${1:-$ROOT/dist}"
-BUNDLE_ID="com.vice-life.VICELife"
 
-echo "==> 1/6 Rust staticlib (aarch64-apple-ios)"
+echo "==> 1/5 Rust staticlib (aarch64-apple-ios)"
 cargo build --release -p vice-ffi --target aarch64-apple-ios --manifest-path "$ROOT/Cargo.toml"
 mkdir -p "$ROOT/apps/ios/libs"
 cp "$ROOT/target/aarch64-apple-ios/release/libvice_ffi.a" "$ROOT/apps/ios/libs/"
 
-echo "==> 2/6 Swift bindings"
+echo "==> 2/5 Swift bindings"
 cargo run --manifest-path "$ROOT/Cargo.toml" -p vice-bindgen -- generate \
   --library "$ROOT/target/aarch64-apple-ios/release/libvice_ffi.a" \
   --language swift \
   --out-dir "$ROOT/apps/ios/VICELife/Generated"
 
-echo "==> 3/6 Xcode project"
+echo "==> 3/5 Xcode project"
 (cd "$ROOT/apps/ios" && xcodegen generate --spec project.yml)
 
-echo "==> 4/6 Archive"
-mkdir -p "$OUT"
-ARCHIVE="$OUT/VICELife.xcarchive"
-xcodebuild archive \
+echo "==> 4/5 Build (unsigned)"
+BUILD_DIR="$OUT/build"
+rm -rf "$BUILD_DIR"
+xcodebuild build \
   -project "$ROOT/apps/ios/VICELife.xcodeproj" \
   -scheme VICELife \
   -configuration Release \
   -destination 'generic/platform=iOS' \
-  -archivePath "$ARCHIVE" \
-  -allowProvisioningUpdates \
-  CODE_SIGN_STYLE=Manual \
-  PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID"
+  -derivedDataPath "$BUILD_DIR" \
+  CODE_SIGNING_ALLOWED=NO \
+  CODE_SIGN_IDENTITY=- \
+  CODE_SIGNING_REQUIRED=NO
 
-echo "==> 5/6 Export options"
-EXPORT_PLIST="$ROOT/scripts/exportOptions.plist"
-if [[ ! -f "$EXPORT_PLIST" ]]; then
-  echo "ERROR: $EXPORT_PLIST missing. Copy exportOptions.plist.example and fill"
-  echo "       your team id / provisioning profile name (never commit secrets)."
-  exit 1
-fi
-
-echo "==> 6/6 Export IPA"
-xcodebuild -exportArchive \
-  -archivePath "$ARCHIVE" \
-  -exportOptionsPlist "$EXPORT_PLIST" \
-  -exportPath "$OUT"
-
-echo "Done: $OUT/$BUNDLE_ID.ipa"
+echo "==> 5/5 Package IPA"
+APP_PATH=$(find "$BUILD_DIR" -type d -name "VICELife.app" | head -n1)
+WORK="$OUT/payload"
+rm -rf "$WORK"; mkdir -p "$WORK/Payload"
+cp -R "$APP_PATH" "$WORK/Payload/"
+(cd "$WORK" && zip -qry "$OUT/VICELife-unsigned.ipa" Payload)
+echo "Done: $OUT/VICELife-unsigned.ipa"
+echo "Sign it on your device with Feather (or any signing tool)."

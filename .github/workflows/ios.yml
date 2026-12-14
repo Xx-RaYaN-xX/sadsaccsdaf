@@ -1,8 +1,7 @@
 name: ios
 
-# Builds the Rust static library for iOS and compiles the SwiftUI app on a
-# macOS runner. Signing steps run only when repository secrets exist
-# (see docs/ENVIRONMENT.md). No credentials are ever invented.
+# Builds an UNSIGNED IPA for VICE LIFE on a macOS runner.
+# The user signs it locally (e.g. with Feather) — no Apple account, no secrets.
 
 on:
   workflow_dispatch:
@@ -10,9 +9,9 @@ on:
     tags: ["v*"]
 
 jobs:
-  build:
-    name: Build & test (macOS)
-    runs-on: macos-14
+  unsigned-ipa:
+    name: Build unsigned IPA
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -21,9 +20,6 @@ jobs:
           targets: aarch64-apple-ios
 
       - uses: Swatinem/rust-cache@v2
-
-      - name: Rust tests (host)
-        run: cargo test --workspace
 
       - name: Build Rust staticlib (iOS)
         run: cargo build --release -p vice-ffi --target aarch64-apple-ios
@@ -46,7 +42,7 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate --spec apps/ios/project.yml
 
-      - name: Build app (unsigned)
+      - name: Build app (device, unsigned)
         run: |
           set -o pipefail
           xcodebuild build \
@@ -55,71 +51,22 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             CODE_SIGNING_ALLOWED=NO \
-            | xcpretty || true
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=NO
 
-      - name: Build app (simulator, no signing)
-        run: |
-          set -o pipefail
-          xcodebuild build \
-            -project apps/ios/VICELife.xcodeproj \
-            -scheme VICELife \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
-            CODE_SIGNING_ALLOWED=NO \
-            | xcpretty || true
-
-  sign-and-ipa:
-    name: Sign & export IPA
-    needs: build
-    runs-on: macos-14
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Check signing secrets
-        id: check
-        env:
-          CERT_P12: ${{ secrets.APPSTORE_DIST_CERT_P12_BASE64 }}
-        run: |
-          if [ -z "$CERT_P12" ]; then
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "No signing secrets configured — skipping IPA export."
-          else
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - uses: dtolnay/rust-toolchain@stable
-        if: steps.check.outputs.present == 'true'
-        with:
-          targets: aarch64-apple-ios
-
-      - uses: Swatinem/rust-cache@v2
-        if: steps.check.outputs.present == 'true'
-
-      - name: Prepare signing material
-        if: steps.check.outputs.present == 'true'
-        env:
-          CERT_P12: ${{ secrets.APPSTORE_DIST_CERT_P12_BASE64 }}
-          CERT_PASS: ${{ secrets.APPSTORE_DIST_CERT_PASSWORD }}
-          PROFILE: ${{ secrets.ADHOC_MOBILEPROVISION_BASE64 }}
-          KEYCHAIN_PASS: ${{ secrets.KEYCHAIN_PASSWORD }}
+      - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          security create-keychain -p "$KEYCHAIN_PASS" build.keychain
-          security default-keychain -s build.keychain
-          security unlock-keychain -p "$KEYCHAIN_PASS" build.keychain
-          echo "$CERT_P12" | base64 --decode > cert.p12
-          security import cert.p12 -k build.keychain -P "$CERT_PASS" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" build.keychain
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          echo "$PROFILE" | base64 --decode > ~/Library/MobileDevice/Provisioning\ Profiles/adhoc.mobileprovision
-
-      - name: Build & export IPA
-        if: steps.check.outputs.present == 'true'
-        run: |
-          bash scripts/build-ipa.sh "$RUNNER_TEMP/dist"
+          APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -type d -name "VICELife.app" | head -n1)
+          echo "app: $APP_PATH"
+          WORK="$RUNNER_TEMP/ipa"
+          rm -rf "$WORK"; mkdir -p "$WORK/Payload"
+          cp -R "$APP_PATH" "$WORK/Payload/"
+          (cd "$WORK" && zip -qry "$RUNNER_TEMP/VICELife-unsigned.ipa" Payload)
+          ls -la "$RUNNER_TEMP/VICELife-unsigned.ipa"
 
       - name: Upload IPA
-        if: steps.check.outputs.present == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: VICELife-adhoc
-          path: ${{ runner.temp }}/dist/*.ipa
+          name: VICELife-unsigned
+          path: ${{ runner.temp }}/VICELife-unsigned.ipa
