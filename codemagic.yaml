@@ -1,0 +1,68 @@
+# Codemagic CI — VICE LIFE unsigned IPA
+# Produces VICELife-unsigned.ipa (to be signed on-device, e.g. with Feather).
+# No Apple account, certificates or secrets required.
+
+workflows:
+  vice-life-ios:
+    name: VICE LIFE — unsigned IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m1
+    environment:
+      xcode: latest
+    cache:
+      paths:
+        - $HOME/.cargo/registry
+        - $HOME/.cargo/git
+        - target
+    scripts:
+      - name: Install Rust (aarch64-apple-ios)
+        script: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+          source $HOME/.cargo/env
+          rustup target add aarch64-apple-ios
+
+      - name: Build Rust staticlib
+        script: |
+          source $HOME/.cargo/env
+          cargo build --release -p vice-ffi --target aarch64-apple-ios
+          mkdir -p apps/ios/libs
+          cp target/aarch64-apple-ios/release/libvice_ffi.a apps/ios/libs/
+
+      - name: Generate Swift bindings
+        script: |
+          source $HOME/.cargo/env
+          cargo run -p vice-bindgen -- generate \
+            --library target/aarch64-apple-ios/release/libvice_ffi.a \
+            --language swift \
+            --out-dir apps/ios/VICELife/Generated
+
+      - name: Generate Xcode project
+        script: |
+          brew install xcodegen
+          cd apps/ios && xcodegen generate --spec project.yml
+
+      - name: Build app (device, unsigned)
+        script: |
+          set -o pipefail
+          xcodebuild build \
+            -project apps/ios/VICELife.xcodeproj \
+            -scheme VICELife \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY=- \
+            CODE_SIGNING_REQUIRED=NO
+
+      - name: Package unsigned IPA
+        script: |
+          set -euo pipefail
+          APP_PATH=$(find "$HOME/Library/Developer/Xcode/DerivedData" -type d -name "VICELife.app" | head -n1)
+          echo "app: $APP_PATH"
+          WORK="$CM_BUILD_DIR/payload"
+          rm -rf "$WORK"; mkdir -p "$WORK/Payload"
+          cp -R "$APP_PATH" "$WORK/Payload/"
+          (cd "$WORK" && zip -qry "$CM_BUILD_DIR/VICELife-unsigned.ipa" Payload)
+          ls -la "$CM_BUILD_DIR/VICELife-unsigned.ipa"
+
+    artifacts:
+      - VICELife-unsigned.ipa
