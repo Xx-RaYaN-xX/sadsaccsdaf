@@ -40,7 +40,17 @@ jobs:
         run: brew install xcodegen
 
       - name: Generate Xcode project
-        run: xcodegen generate --spec apps/ios/project.yml
+        run: |
+          set -o pipefail
+          xcodegen generate --spec apps/ios/project.yml 2>&1 | tee xcodegen.log
+          test -f apps/ios/VICELife.xcodeproj/project.pbxproj
+
+      - name: Upload xcodegen log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodegen-log
+          path: xcodegen.log
 
       - name: Build app (device, unsigned)
         run: |
