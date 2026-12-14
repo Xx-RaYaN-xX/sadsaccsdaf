@@ -47,6 +47,8 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.vice-life.VICELife
         TARGETED_DEVICE_FAMILY: "1,2"
         SUPPORTS_MACCATALYST: "NO"
+        # Static Rust lib lives in libs/ — the linker resolves -lvice_ffi here.
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/libs"
         # UniFFI C header + clang module for `import vice_ffiFFI`.
         HEADER_SEARCH_PATHS: "$(SRCROOT)/VICELife/Generated"
         SWIFT_INCLUDE_PATHS: "$(SRCROOT)/VICELife/Generated"
