@@ -132,8 +132,7 @@ public struct ProceduralBasemapSource: TileSource {
         ctx.fill(land)
         ctx.setStrokeColor(cg(Theme.separator))
         ctx.setLineWidth(1)
-        ctx.addPath(land)
-        ctx.strokePath()
+        ctx.stroke(land)
 
         // Graticule every 1000 world units.
         let step = 1000.0
