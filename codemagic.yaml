@@ -9,11 +9,6 @@ workflows:
     instance_type: mac_mini_m1
     environment:
       xcode: latest
-    cache:
-      paths:
-        - $HOME/.cargo/registry
-        - $HOME/.cargo/git
-        - target
     scripts:
       - name: Install Rust (aarch64-apple-ios)
         script: |
