@@ -75,7 +75,12 @@ public final class TileViewportModel {
         if let cached = await cache.tile(id) {
             return cached
         }
-        let image = await bundled.tileImage(id) ?? await procedural.tileImage(id)
+        let image: CGImage?
+        if let bundledImage = await bundled.tileImage(id) {
+            image = bundledImage
+        } else {
+            image = await procedural.tileImage(id)
+        }
         guard let image else { return nil }
         let tile = DecodedTile(image: image)
         await cache.insert(tile, for: id)
