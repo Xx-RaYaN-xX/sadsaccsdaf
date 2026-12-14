@@ -1988,13 +1988,17 @@ public struct NoteDto {
     public var id: String
     public var markerId: String?
     public var body: String
+    public var createdAt: String
+    public var updatedAt: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, markerId: String?, body: String) {
+    public init(id: String, markerId: String?, body: String, createdAt: String, updatedAt: String) {
         self.id = id
         self.markerId = markerId
         self.body = body
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
     }
 }
 
@@ -2014,6 +2018,12 @@ extension NoteDto: Equatable, Hashable {
         if lhs.body != rhs.body {
             return false
         }
+        if lhs.createdAt != rhs.createdAt {
+            return false
+        }
+        if lhs.updatedAt != rhs.updatedAt {
+            return false
+        }
         return true
     }
 
@@ -2021,6 +2031,8 @@ extension NoteDto: Equatable, Hashable {
         hasher.combine(id)
         hasher.combine(markerId)
         hasher.combine(body)
+        hasher.combine(createdAt)
+        hasher.combine(updatedAt)
     }
 }
 
@@ -2035,7 +2047,9 @@ public struct FfiConverterTypeNoteDto: FfiConverterRustBuffer {
             try NoteDto(
                 id: FfiConverterString.read(from: &buf), 
                 markerId: FfiConverterOptionString.read(from: &buf), 
-                body: FfiConverterString.read(from: &buf)
+                body: FfiConverterString.read(from: &buf), 
+                createdAt: FfiConverterString.read(from: &buf), 
+                updatedAt: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -2043,6 +2057,8 @@ public struct FfiConverterTypeNoteDto: FfiConverterRustBuffer {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterOptionString.write(value.markerId, into: &buf)
         FfiConverterString.write(value.body, into: &buf)
+        FfiConverterString.write(value.createdAt, into: &buf)
+        FfiConverterString.write(value.updatedAt, into: &buf)
     }
 }
 

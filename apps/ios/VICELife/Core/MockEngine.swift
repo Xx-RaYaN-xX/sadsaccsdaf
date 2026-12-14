@@ -242,7 +242,8 @@ public final class MockEngine: ViceEngine, @unchecked Sendable {
     public func addNote(markerId: String?, body: String) async throws -> NoteDto {
         let note = NoteDto(
             id: "ejemplo-note-\(UUID().uuidString.prefix(8))",
-            markerId: markerId, body: body)
+            markerId: markerId, body: body,
+            createdAt: "", updatedAt: "")
         withLock { $0.notes.append(note) }
         return note
     }

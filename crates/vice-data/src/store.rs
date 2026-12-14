@@ -518,14 +518,18 @@ impl Store {
         Ok(())
     }
 
-    /// All personal notes: (id, marker_id, body).
-    pub fn list_notes(&self) -> Result<Vec<(String, Option<String>, String)>, String> {
+    /// All personal notes: (id, marker_id, body, created_at, updated_at).
+    pub fn list_notes(&self) -> Result<Vec<(String, Option<String>, String, String, String)>, String> {
         let mut stmt = self
             .conn
-            .prepare("SELECT id, marker_id, body FROM personal_notes ORDER BY created_at, id")
+            .prepare(
+                "SELECT id, marker_id, body, created_at, updated_at FROM personal_notes ORDER BY created_at, id",
+            )
             .map_err(|e| e.to_string())?;
         let rows = stmt
-            .query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .query_map([], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?))
+            })
             .map_err(|e| e.to_string())?;
         rows.collect::<Result<Vec<_>, _>>()
             .map_err(|e| e.to_string())

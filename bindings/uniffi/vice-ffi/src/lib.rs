@@ -167,6 +167,8 @@ pub struct NoteDto {
     pub id: String,
     pub marker_id: Option<String>,
     pub body: String,
+    pub created_at: String,
+    pub updated_at: String,
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -492,13 +494,12 @@ impl ViceStore {
     }
 
     pub fn add_note(&self, marker_id: Option<String>, body: String) -> Result<NoteDto, ViceError> {
-        let id = format!(
-            "note-{}",
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_millis())
-                .unwrap_or(0)
-        );
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or(0);
+        let id = format!("note-{ts}");
+        let stamp = format!("unix:{ts}");
         let mut s = self.store.lock().unwrap();
         s.add_note(&id, marker_id.as_deref(), &body)
             .map_err(ViceError::from)?;
@@ -506,6 +507,8 @@ impl ViceStore {
             id,
             marker_id,
             body,
+            created_at: stamp.clone(),
+            updated_at: stamp,
         })
     }
 
@@ -514,10 +517,12 @@ impl ViceStore {
         Ok(s.list_notes()
             .map_err(ViceError::from)?
             .into_iter()
-            .map(|(id, marker_id, body)| NoteDto {
+            .map(|(id, marker_id, body, created_at, updated_at)| NoteDto {
                 id,
                 marker_id,
                 body,
+                created_at,
+                updated_at,
             })
             .collect())
     }
@@ -564,13 +569,13 @@ impl ViceStore {
             .list_notes()
             .map_err(ViceError::from)?
             .into_iter()
-            .map(|(id, marker_id, body)| vice_backup::NoteRecord {
+            .map(|(id, marker_id, body, created_at, updated_at)| vice_backup::NoteRecord {
                 id,
                 marker_id,
                 body,
                 revision: 1,
-                created_at: String::new(),
-                updated_at: String::new(),
+                created_at,
+                updated_at,
             })
             .collect();
         let custom_markers = s
@@ -634,14 +639,16 @@ impl ViceStore {
                 .collect::<Vec<_>>(),
             &local_notes
                 .iter()
-                .map(|(id, marker_id, body)| vice_backup::NoteRecord {
-                    id: id.clone(),
-                    marker_id: marker_id.clone(),
-                    body: body.clone(),
-                    revision: 1,
-                    created_at: String::new(),
-                    updated_at: String::new(),
-                })
+                .map(
+                    |(id, marker_id, body, created_at, updated_at)| vice_backup::NoteRecord {
+                        id: id.clone(),
+                        marker_id: marker_id.clone(),
+                        body: body.clone(),
+                        revision: 1,
+                        created_at: created_at.clone(),
+                        updated_at: updated_at.clone(),
+                    },
+                )
                 .collect::<Vec<_>>(),
             &local_cms
                 .iter()

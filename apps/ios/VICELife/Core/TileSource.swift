@@ -132,7 +132,8 @@ public struct ProceduralBasemapSource: TileSource {
         ctx.fill(land)
         ctx.setStrokeColor(cg(Theme.separator))
         ctx.setLineWidth(1)
-        ctx.stroke(land)
+        ctx.addPath(land)
+        ctx.strokePath()
 
         // Graticule every 1000 world units.
         let step = 1000.0
@@ -151,7 +152,8 @@ public struct ProceduralBasemapSource: TileSource {
         }
         ctx.setStrokeColor(cg(Theme.separator))
         ctx.setLineWidth(1)
-        ctx.stroke(grid)
+        ctx.addPath(grid)
+        ctx.strokePath()
 
         // Glowing routes: wide soft underlay + crisp core (Theme accent).
         let routePath = CGMutablePath()
@@ -175,10 +177,12 @@ public struct ProceduralBasemapSource: TileSource {
         ctx.setStrokeColor(cg(Theme.accent))
         ctx.setAlpha(0.22)
         ctx.setLineWidth(7)
-        ctx.stroke(routePath)
+        ctx.addPath(routePath)
+        ctx.strokePath()
         ctx.setAlpha(0.55)
         ctx.setLineWidth(2.5)
-        ctx.stroke(routePath)
+        ctx.addPath(routePath)
+        ctx.strokePath()
         ctx.setAlpha(1)
 
         return ctx.makeImage()

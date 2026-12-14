@@ -69,6 +69,9 @@ public enum TileMath {
     /// Tile edge in pixels (gtadb tiles are 256 px).
     public static let tileSize: Int = 256
 
+    /// Maximum zoom level of the pyramid (z = 6 covers 0.5 units/px).
+    public static let maxZoom: Int = 6
+
     /// Map units covered by one tile edge at level `z`.
     public static func unitsPerTile(z: Int) -> Double {
         Double(1 << (13 - min(max(z, 0), 13)))
@@ -128,7 +131,7 @@ public enum TileMath {
     public static func zoomForSpan(worldSpan: Double, pixels: Double) -> Int {
         let targetMpp = max(worldSpan / max(pixels, 1), 1e-9)
         // mpp(z) = 32768 / (tilesPerSide(z) · 256) = 2^(5−z)
-        let z = (5.0 - targetMpp.log2()).rounded()
+        let z = (5.0 - log2(targetMpp)).rounded()
         return Int(min(max(z, 0), Double(TileMath.maxZoom)))
     }
 }
