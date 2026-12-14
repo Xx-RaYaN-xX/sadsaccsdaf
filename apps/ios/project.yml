@@ -27,7 +27,9 @@ targets:
           - "Generated/vice_ffiFFI.modulemap"
     dependencies:
       # Built by scripts/build-ios-lib.sh (cargo, macOS only).
-      - path: libs/libvice_ffi.a
+      # XcodeGen file dependencies use the `framework:` key (works for .a too).
+      - framework: libs/libvice_ffi.a
+        embed: false
         link: true
     info:
       path: VICELife/Info.plist
