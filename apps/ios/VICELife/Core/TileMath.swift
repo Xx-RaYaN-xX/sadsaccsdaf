@@ -62,13 +62,13 @@ public struct WorldRect: Equatable, Sendable {
 
     /// The whole tile plane.
     public static let plane = WorldRect(xMin: -16384, yMin: -16384, xMax: 16384, yMax: 16384)
-
-    /// Tile edge in pixels (gtadb tiles are 256 px).
-    public static let tileSize: Int = 256
 }
 
 /// Stateless tile math over the gta6map-plane.
 public enum TileMath {
+    /// Tile edge in pixels (gtadb tiles are 256 px).
+    public static let tileSize: Int = 256
+
     /// Map units covered by one tile edge at level `z`.
     public static func unitsPerTile(z: Int) -> Double {
         Double(1 << (13 - min(max(z, 0), 13)))
